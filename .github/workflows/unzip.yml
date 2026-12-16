@@ -1,0 +1,30 @@
+name: Unzip site
+on:
+  push:
+    paths:
+      - kids-site.zip
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract site files
+        run: |
+          rm -rf /tmp/site && mkdir -p /tmp/site
+          unzip -o kids-site.zip -d /tmp/site
+          if [ -f /tmp/site/index.html ]; then SRC=/tmp/site; else SRC=$(find /tmp/site -mindepth 1 -maxdepth 1 -type d | head -n 1); fi
+          echo "Source: $SRC"
+          ls -la "$SRC"
+          rm -rf img answers index.html CNAME __MACOSX .github
+          cp -a "$SRC"/. .
+          rm -rf __MACOSX .github
+          find . -name .DS_Store -delete
+          rm -f kids-site.zip
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Publish kids site"
+          git push
